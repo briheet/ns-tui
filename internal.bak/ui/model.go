@@ -3,9 +3,9 @@ package ui
 import (
 	"time"
 
+	"github.com/briheet/ns-tui/internal.bak/models"
 	"github.com/briheet/ns-tui/internal/api"
 	"github.com/briheet/ns-tui/internal/hm"
-	"github.com/briheet/ns-tui/internal/models"
 	"github.com/briheet/ns-tui/internal/styles"
 
 	"github.com/charmbracelet/bubbles/spinner"
@@ -70,11 +70,11 @@ type Model struct {
 // NewModel creates a new application model
 func NewModel() Model {
 	return Model{
-		textInput:    models.NewTextInput(),
-		packages:     []models.Package{},
-		mode:         models.InsertMode,
-		apiClient:    api.NewClient(),
-		spinner:      models.NewSpinner(),
+		textInput: models.NewTextInput(),
+		packages:  []models.Package{},
+		mode:      models.InsertMode,
+		apiClient: api.NewClient(),
+		spinner:   models.NewSpinner(),
 	}
 }
 

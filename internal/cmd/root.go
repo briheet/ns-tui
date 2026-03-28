@@ -7,21 +7,26 @@ import (
 	"runtime"
 	"runtime/pprof"
 
-	"github.com/briheet/ns-tui/internal/styles"
-	"github.com/briheet/ns-tui/internal/ui"
-
+	"github.com/briheet/ns-tui/internal/model"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/cobra"
 )
 
+var (
+	// You wanna profile, this turns yes
+	profile bool
+
+	// File to save cpu profile
+	cpuFile *os.File
+
+	// File to save memory profileA
+	memFile *os.File
+
+	// Base Theme
+	theme string
+)
+
 func Execute(ctx context.Context) int {
-	var (
-		theme   string
-		profile bool
-	)
-
-	var cpuFile *os.File
-
 	rootCmd := &cobra.Command{
 		Use:   "ns-tui",
 		Short: "A terminal UI for searching NixOS packages and Home Manager options",
@@ -44,15 +49,17 @@ func Execute(ctx context.Context) int {
 			return nil
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if theme != "" {
-				styles.SetTheme(theme)
-			}
 
-			baseModel := ui.NewModel()
-			p := tea.NewProgram(baseModel, tea.WithAltScreen(), tea.WithContext(ctx))
+			// Get base as options help
+			model := model.NewModel(
+				model.WithNewTheme(theme),
+			)
 
-			if _, err := p.Run(); err != nil {
-				return fmt.Errorf("running program: %w", err)
+			// Build a new program
+			program := tea.NewProgram(model)
+
+			if _, err := program.Run(); err != nil {
+				return fmt.Errorf("error while running the program: %v", err)
 			}
 
 			return nil
@@ -67,13 +74,13 @@ func Execute(ctx context.Context) int {
 
 			runtime.GC()
 
-			memFile, err := os.Create("mem.pprof")
+			MemFile, err := os.Create("mem.pprof")
 			if err != nil {
 				return fmt.Errorf("creating mem.pprof: %w", err)
 			}
-			defer memFile.Close()
+			defer MemFile.Close()
 
-			if err := pprof.WriteHeapProfile(memFile); err != nil {
+			if err := pprof.WriteHeapProfile(MemFile); err != nil {
 				return fmt.Errorf("writing heap profile: %w", err)
 			}
 
@@ -81,7 +88,7 @@ func Execute(ctx context.Context) int {
 		},
 	}
 
-	rootCmd.Flags().StringVarP(&theme, "theme", "t", "", "catppuccin theme (mocha, latte, frappe, macchiato)")
+	rootCmd.PersistentFlags().StringVarP(&theme, "theme", "t", "", "catppuccin theme (mocha, latte, frappe, macchiato)")
 	rootCmd.PersistentFlags().BoolVarP(&profile, "profile", "p", false, "write cpu.pprof and mem.pprof profiles")
 
 	if err := rootCmd.Execute(); err != nil {
